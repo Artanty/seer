@@ -1,14 +1,17 @@
 """seer back — Flask REST API over the knowledge base."""
+import os
 import sys
 
 from dotenv import load_dotenv
-load_dotenv()  # BEFORE config import (gotcha)
+# explicit path: bare load_dotenv() searches from the CWD, and Passenger/wsgi
+# does not chdir into the slot — the .env next to app.py was never found (found
+# live: /get-updates 404 with FEAT_GET_UPDATES_SLOT=route set in the slot .env)
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))  # BEFORE config import (gotcha)
 
 import flask  # noqa: E402
 
 import config  # noqa: E402
 import db  # noqa: E402
-import get_updates  # noqa: E402
 import kb  # noqa: E402
 import search as search_mod  # noqa: E402
 
@@ -136,9 +139,12 @@ def search_route():
     return guard(search_mod.search, flask.request.args.get("q"))
 
 
-# feat route slot: mounted only when FEAT_GET_UPDATES_SLOT=route (config, not code)
-if config.FEAT_GET_UPDATES_SLOT == "route":
-    get_updates.register(app)
+# feat backend slots (know rules #4): the loader is the only vendored feat file;
+# features themselves arrive by env config (FEAT_<ID>_SLOT rows + FEAT_URL) and
+# resolve remotely at boot. Silent-fail per feature — boot never breaks here.
+import features.loader as feat_loader  # noqa: E402
+
+FEAT_MOUNTED = feat_loader.mount_backend_features(app)
 
 
 def main():

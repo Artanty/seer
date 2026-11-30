@@ -28,6 +28,6 @@ DB_DATABASE = _prj("DB_DATABASE") or "cs99850_seer"
 DB_USERNAME = _prj("DB_USERNAME")
 DB_PASSWORD = _prj("DB_PASSWORD")
 
-# feat route slot toggles (know/entries/feature-slots.md — back slots)
-FEAT_GET_UPDATES_SLOT = os.environ.get("FEAT_GET_UPDATES_SLOT", "").strip()
-FEAT_GET_UPDATES_MOUNT = os.environ.get("FEAT_GET_UPDATES_MOUNT", "").strip() or "true"
+# feat backend slots need no code rows here: the vendored features/loader.py
+# reads FEAT_<ID>_SLOT/FEAT_URL directly (know rules #4 — feature knowledge
+# lives in env config, not host code).

@@ -17,10 +17,13 @@ deploy_v2.yml).
   currently 3203. `PRJ_HOST` — bind host, default 127.0.0.1 (VDS systemd
   service binds locally behind nginx). Unprefixed `PORT`/`HOST` fallbacks
   work locally.
+- `FEAT_URL` — feat host base (back rows, unprefixed; default in prod
+  `https://feat.twc1.net`): the vendored `back/features/loader.py` fetches
+  feat features from here at boot.
 - `FEAT_GET_UPDATES_SLOT=route` — toggles the get-updates feature (required,
   reserved).
-- `FEAT_GET_UPDATES_MOUNT` — optional path override (`true`/absent =
-  `/get-updates`).
+- `FEAT_GET_UPDATES_MOUNT` / `FEAT_GET_UPDATES_VERSION` — optional path
+  override (`true`/absent = `/get-updates`) / vN pin (default latest).
 - Deploy-injected (pipeline): `TAG_VERSION`, `COMMIT`, `COMMIT_ID`,
   `PROJECT_ID`, `SLAVE_REPO`, `NAMESPACE`, `WORKFLOW_RUN_ID`.
 

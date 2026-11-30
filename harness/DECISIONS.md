@@ -1,5 +1,30 @@
 # DECISIONS — live session log (newest first)
 
+## 2026-11-30 — feat py loader migration (rules #4 conformance) + COMMIT_ID
+
+Plan: the hand-vendored `back/get_updates.py` violated know rules #4 (features
+live in feat, arrive by env config). feat had no py loader — build it there,
+then rewire seer to vendor only `features/loader.py`.
+
+Result:
+- feat gained `features/loader/v4/py/loader.py` (py3.6/stdlib twin of loader
+  v4: SLOT toggles, VERSION pin, catalog validation, local-first resolution,
+  exec-import of remote modules, silent-fail; injects `settings['app_root']` —
+  Passenger hosts don't chdir) and `features/get-updates/v2/py/` (additive
+  namespace; js-node untouched). Details in feat harness DECISIONS 2026-11-30.
+- seer@back: `back/get_updates.py` DELETED; `back/features/loader.py` vendored
+  (the one feat file); `app.py` ends with
+  `mount_backend_features(app)`; `config.py` FEAT rows removed (env config,
+  not code). `.env.example` documents FEAT_URL + SLOT/MOUNT/VERSION rows.
+- serf deploy_v2.yml now writes `COMMIT_ID=$GITHUB_SHA` into slave .envs —
+  get-updates `commit_id` was null (nothing set it; the slot has no .git).
+- Local e2e (fake feat host): /get-updates 200 with packages populated,
+  `flask@>=2.0`, commit_id from env — even from a foreign cwd (app_root
+  anchor). Dormant case (no FEAT_URL): clear stderr diagnostic, boot fine.
+- NOT committed; needs feat deployed (py ns) BEFORE seer's next deploy, else
+  the loader finds no py module remotely (silent-fail, endpoint absent).
+
+
 ## 2026-11-30 — VH deploy prep (safe env list + serving files)
 
 Plan: derive seer@back's Timeweb-VH safe rows from noy@back (v1) renamed to

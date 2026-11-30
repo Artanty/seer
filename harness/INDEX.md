@@ -25,7 +25,7 @@ for keywords AND grep the code; read only matches.
 - [knowledge-api.md](features/knowledge-api.md) — REST CRUD + touch (refresh-on-reuse)
 - [search.md](features/search.md) — LIKE-based goal search; embeddings deferred
 - [mcp-server.md](features/mcp-server.md) — FastMCP tools over the store
-- [get-updates.md](features/get-updates.md) — spec-compliant /get-updates Flask route in the `route` slot
+- [get-updates.md](features/get-updates.md) — feat py feature via vendored loader (no local impl)
 - [feature-slots.md](features/feature-slots.md) — back route slot + web app-version slot
 - [web-viewer.md](features/web-viewer.md) — Angular goals list/detail/edit UI
 - [capture-harness.md](features/capture-harness.md) — ingest a sibling project's harness into seer (agent distills, src: tag)

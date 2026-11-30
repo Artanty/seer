@@ -21,7 +21,7 @@ local mcp.py shadows the `mcp` package.)
 ## Route map (back)
 
     GET  /healthz
-    GET  /get-updates                  # feat route slot (FEAT_GET_UPDATES_SLOT=route)
+    GET  /get-updates                  # feat route slot via vendored loader (FEAT_* env config)
     GET  /api/goals?q=&tag=&status=
     POST /api/goals
     GET  /api/goals/<slug>             # full: approaches, links, tags, sources
