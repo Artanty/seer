@@ -60,6 +60,13 @@ def guard(fn, *args, **kwargs):
         flask.abort(404, description=f"unknown goal {e}")
 
 
+def jlist(rows):
+    """List responses as explicit JSON: the VH flask is ≤2.1 (py3.6 ceiling)
+    and returning a bare list became legal only in flask 2.2 (found live:
+    every list route 500'd with 'did not return a valid response')."""
+    return flask.Response(flask.json.dumps(rows), mimetype="application/json")
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
@@ -67,8 +74,8 @@ def healthz():
 
 @app.get("/api/goals")
 def goals_list():
-    return guard(kb.list_goals, flask.request.args.get("q"),
-                 flask.request.args.get("tag"), flask.request.args.get("status"))
+    return jlist(guard(kb.list_goals, flask.request.args.get("q"),
+                      flask.request.args.get("tag"), flask.request.args.get("status")))
 
 
 @app.post("/api/goals")
@@ -155,14 +162,14 @@ def tags_set(slug):
 
 @app.get("/api/search")
 def search_route():
-    return guard(search_mod.search, flask.request.args.get("q"))
+    return jlist(guard(search_mod.search, flask.request.args.get("q")))
 
 
 # --- projects & tasks (operational store; knowledge stays in goals) ---
 
 @app.get("/api/projects")
 def projects_list():
-    return guard(tasks_mod.list_projects, flask.request.args.get("status"))
+    return jlist(guard(tasks_mod.list_projects, flask.request.args.get("status")))
 
 
 @app.post("/api/projects")
@@ -193,7 +200,7 @@ def project_delete(name):
 
 @app.get("/api/projects/<name>/tasks")
 def project_tasks(name):
-    return guard(tasks_mod.list_tasks, name, flask.request.args.get("status"))
+    return jlist(guard(tasks_mod.list_tasks, name, flask.request.args.get("status")))
 
 
 @app.post("/api/projects/<name>/tasks")
