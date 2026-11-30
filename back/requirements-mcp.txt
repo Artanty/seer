@@ -1,0 +1,4 @@
+# Local-only: the MCP server (seer_mcp.py) is not deployed to VH — mcp needs
+# py>=3.10 and would break the slot-side py3.6 pip step in requirements.txt.
+-r requirements.txt
+mcp>=2.0
