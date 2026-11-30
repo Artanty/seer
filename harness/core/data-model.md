@@ -24,3 +24,14 @@ MySQL, utf8mb4/InnoDB, database `cs99850_seer` (remote host, creds in
 
 Slug rule: title → kebab-case, deduped with `-2`, `-3`… suffix; never
 renamed automatically after creation (pinned by links).
+
+Operational tables (2026-12-01, server-only migration):
+
+- `projects(id PK AI, name UNIQUE, repo_url, status
+  ENUM(active,paused,done) DEFAULT active, notes, created_at)` — project
+  anchors; knowledge itself stays in goals tagged `src:<project>`.
+- `tasks(id PK AI, project_id FK→projects CASCADE, title, status
+  ENUM(queued,in_progress,done,blocked,cancelled) DEFAULT queued, assignee,
+  notes, created_at, updated_at ON UPDATE)` — operational work items,
+  machine-mutated (scheduler / pipeline agents); on completion the outcome
+  distills into a goal via seer_save, the task row stays as history.

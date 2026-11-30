@@ -21,8 +21,11 @@ local mcp.py shadows the `mcp` package.)
 ## Route map (back)
 
     GET  /healthz
+    POST /mcp                           # remote MCP endpoint (bearer MCP_TOKEN)
     GET  /get-updates                  # feat route slot via vendored loader (FEAT_* env config)
-    GET  /api/goals?q=&tag=&status=
+    GET  /api/goals?q=&tag=&status=        # /api/* gated by bearer MCP_TOKEN
+    GET|POST /api/projects  +  GET|PUT|DELETE /api/projects/<name>
+    GET|POST /api/projects/<name>/tasks  +  GET|PUT|DELETE /api/tasks/<id>
     POST /api/goals
     GET  /api/goals/<slug>             # full: approaches, links, tags, sources
     PUT  /api/goals/<slug>

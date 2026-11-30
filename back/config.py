@@ -28,6 +28,10 @@ DB_DATABASE = _prj("DB_DATABASE") or "cs99850_seer"
 DB_USERNAME = _prj("DB_USERNAME")
 DB_PASSWORD = _prj("DB_PASSWORD")
 
+# bearer token gating /api/* and /mcp (safe row MCP_TOKEN; empty = /api stays
+# open as before, /mcp refuses to serve unauthenticated)
+MCP_TOKEN = os.environ.get("MCP_TOKEN", "").strip()
+
 # feat backend slots need no code rows here: the vendored features/loader.py
 # reads FEAT_<ID>_SLOT/FEAT_URL directly (know rules #4 — feature knowledge
 # lives in env config, not host code).

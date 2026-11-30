@@ -13,7 +13,9 @@ import flask  # noqa: E402
 import config  # noqa: E402
 import db  # noqa: E402
 import kb  # noqa: E402
+import mcp_http  # noqa: E402
 import search as search_mod  # noqa: E402
+import tasks as tasks_mod  # noqa: E402
 
 app = flask.Flask(__name__)
 
@@ -22,6 +24,23 @@ app = flask.Flask(__name__)
 def cors(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
     return resp
+
+
+# bearer gate: /api/* and /mcp share one token (env MCP_TOKEN). /healthz and
+# the feat /get-updates stay open (presence map only, by design). Without a
+# configured token /api stays open as before (transition) but /mcp refuses —
+# an unauthenticated MCP endpoint is worse than none.
+@app.before_request
+def bearer_auth():
+    path = flask.request.path
+    if not (path.startswith("/api/") or path == "/mcp"):
+        return None
+    token = config.MCP_TOKEN
+    if path == "/mcp" and not token:
+        flask.abort(503, description="MCP_TOKEN not configured")
+    if token and flask.request.headers.get("Authorization") != "Bearer " + token:
+        flask.abort(401, description="bad or missing bearer token")
+    return None
 
 
 def json_body():
@@ -139,12 +158,87 @@ def search_route():
     return guard(search_mod.search, flask.request.args.get("q"))
 
 
+# --- projects & tasks (operational store; knowledge stays in goals) ---
+
+@app.get("/api/projects")
+def projects_list():
+    return guard(tasks_mod.list_projects, flask.request.args.get("status"))
+
+
+@app.post("/api/projects")
+def project_create():
+    body = json_body()
+    return guard(tasks_mod.create_project, body.get("name"), body.get("repo_url"),
+                 body.get("status", "active"), body.get("notes")), 201
+
+
+@app.get("/api/projects/<name>")
+def project_get(name):
+    project = guard(tasks_mod.get_project, name)
+    if not project:
+        flask.abort(404, description=f"unknown project {name}")
+    return project
+
+
+@app.put("/api/projects/<name>")
+def project_update(name):
+    return guard(tasks_mod.update_project, name, json_body())
+
+
+@app.delete("/api/projects/<name>")
+def project_delete(name):
+    guard(tasks_mod.delete_project, name)
+    return "", 204
+
+
+@app.get("/api/projects/<name>/tasks")
+def project_tasks(name):
+    return guard(tasks_mod.list_tasks, name, flask.request.args.get("status"))
+
+
+@app.post("/api/projects/<name>/tasks")
+def task_create(name):
+    body = json_body()
+    return guard(tasks_mod.create_task, name, body.get("title"),
+                 body.get("status", "queued"), body.get("assignee"), body.get("notes")), 201
+
+
+@app.get("/api/tasks/<int:tid>")
+def task_get(tid):
+    task = guard(tasks_mod.get_task, tid)
+    if not task:
+        flask.abort(404, description=f"unknown task {tid}")
+    return task
+
+
+@app.put("/api/tasks/<int:tid>")
+def task_update(tid):
+    return guard(tasks_mod.update_task, tid, json_body())
+
+
+@app.delete("/api/tasks/<int:tid>")
+def task_delete(tid):
+    guard(tasks_mod.delete_task, tid)
+    return "", 204
+
+
 # feat backend slots (know rules #4): the loader is the only vendored feat file;
 # features themselves arrive by env config (FEAT_<ID>_SLOT rows + FEAT_URL) and
 # resolve remotely at boot. Silent-fail per feature — boot never breaks here.
 import features.loader as feat_loader  # noqa: E402
 
 FEAT_MOUNTED = feat_loader.mount_backend_features(app)
+
+# remote MCP endpoint (ZCode connects by URL — no local server anywhere)
+mcp_http.register(app)
+
+# wsgi boot has no main() — ensure the schema exists on every boot (all
+# statements are CREATE IF NOT EXISTS; fails soft: boot continues, queries
+# will fail loudly if the DB is truly unreachable)
+try:
+    db.init_schema()
+except Exception as exc:  # noqa: BLE001
+    print("[seer] init_schema failed:", exc, file=sys.stderr)
 
 
 def main():

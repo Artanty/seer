@@ -1,5 +1,35 @@
 # DECISIONS — live session log (newest first)
 
+## 2026-12-01 — server-only seer: remote MCP + projects/tasks + bearer auth
+
+Plan: seer runs entirely from the VH slot; any machine just points ZCode at
+the URL. Delete the local stdio MCP; add operational projects/tasks tables
+(agreed shape: knowledge stays in goals with kind tags, only anchors and
+state-machine tasks get tables); gate /api/* and /mcp with one bearer token.
+
+Result:
+- `back/mcp_http.py` — hand-rolled MCP Streamable-HTTP endpoint (py3.6, no
+  SDK — it needs py3.10): stateless JSON-RPC on POST /mcp, 7 tools (4 KB +
+  projects/tasks). `/healthz` + `/get-updates` stay open; `MCP_TOKEN` gates
+  the rest (unset: /api open as transition, /mcp 503).
+- `back/db.py` — projects + tasks tables in init_schema; `app.py` now calls
+  init_schema() at import (wsgi boot has no main() — the new tables would
+  never have been created on deploy). `back/tasks.py` — store module;
+  task create auto-creates the project anchor.
+- REST: /api/projects CRUD + /api/projects/<name>/tasks + /api/tasks/<id>.
+- `back/seer_mcp.py` DELETED (local stdio, read prod MySQL directly — the
+  local IP is denied anyway). `back/capture.py` stays as a standalone
+  script; capture recipe now documented in features/capture-harness.md.
+- Local e2e (sqlite-stubbed DB, /tmp/seer_e2e.py): 23/23 — auth gating,
+  JSON-RPC protocol, all 7 tools, REST CRUD. py3.6 ast-checked on the slot
+  venv (3.6.9). Live-DB test impossible locally: MySQL is localhost-scoped
+  (both direct vh328 forward — sshd refuses — and jump-relayed — arrives as
+  jump IP, denied). Prod verification after deploy via curl from vh328.
+- Next: user adds safe@ rows (PRJ_DB_HOST=localhost done by user;
+  MCP_TOKEN=a1eb…0e6e2), deploy, Windows-laptop ZCode test, then
+  one-by-one harness migration of sibling projects.
+
+
 ## 2026-11-30 — feat py loader migration (rules #4 conformance) + COMMIT_ID
 
 Plan: the hand-vendored `back/get_updates.py` violated know rules #4 (features
