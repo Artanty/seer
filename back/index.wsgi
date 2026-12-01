@@ -11,6 +11,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("seer.wsgi")
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # A slot-side venv (created by the deploy's pip step — the Timeweb VH host
