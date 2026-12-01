@@ -26,7 +26,7 @@ Result:
   (both direct vh328 forward — sshd refuses — and jump-relayed — arrives as
   jump IP, denied). Prod verification after deploy via curl from vh328.
 - Next: user adds safe@ rows (PRJ_DB_HOST=localhost done by user;
-  MCP_TOKEN=a1eb…0e6e2), deploy, Windows-laptop ZCode test, then
+  PRJ_MCP_TOKEN=a1eb…0e6e2 (renamed from MCP_TOKEN before the safe row was created — safe api v2 doctrine: project data is PRJ_-prefixed)), deploy, Windows-laptop ZCode test, then
   one-by-one harness migration of sibling projects.
 
 

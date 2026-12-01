@@ -24,8 +24,9 @@ deploy_v2.yml).
   reserved).
 - `FEAT_GET_UPDATES_MOUNT` / `FEAT_GET_UPDATES_VERSION` — optional path
   override (`true`/absent = `/get-updates`) / vN pin (default latest).
-- `MCP_TOKEN` — bearer token gating /api/* and /mcp (required for /mcp;
-  empty = /api open, /mcp refuses).
+- `PRJ_MCP_TOKEN` — bearer token gating /api/* and /mcp (required for /mcp;
+  empty = /api open, /mcp refuses; unprefixed fallback locally. A future second
+  MCP in one project: `PRJ_MCP_<ID>_TOKEN`.)
 - Deploy-injected (pipeline): `TAG_VERSION`, `COMMIT`, `COMMIT_ID`,
   `PROJECT_ID`, `SLAVE_REPO`, `NAMESPACE`, `WORKFLOW_RUN_ID`.
 
