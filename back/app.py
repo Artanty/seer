@@ -28,7 +28,8 @@ def cors(resp):
     return resp
 
 
-# bearer gate: /api/* and /mcp share one token (env MCP_TOKEN). /healthz and
+# bearer gate: /api/* and /mcp share one token (safe row PRJ_MCP_TOKEN,
+# read via config._prj("MCP_TOKEN") with unprefixed local fallback). /healthz and
 # the feat /get-updates stay open (presence map only, by design). Without a
 # configured token /api stays open as before (transition) but /mcp refuses —
 # an unauthenticated MCP endpoint is worse than none.
