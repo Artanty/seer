@@ -30,7 +30,8 @@ def cors(resp):
 
 # bearer gate: /api/* and /mcp share one token (safe row PRJ_MCP_TOKEN,
 # read via config._prj("MCP_TOKEN") with unprefixed local fallback; safe row
-# PRJ_MCP_TOKEN only travels to the slot on a deploy). /healthz and
+# PRJ_MCP_TOKEN only travels to the slot on a deploy; first rides failed on a
+# too-tight ssh ConnectTimeout through the jump relay — serf now uses 60s). /healthz and
 # the feat /get-updates stay open (presence map only, by design). Without a
 # configured token /api stays open as before (transition) but /mcp refuses —
 # an unauthenticated MCP endpoint is worse than none.
