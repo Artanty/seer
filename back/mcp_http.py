@@ -27,7 +27,11 @@ SERVER_INFO = {"name": "seer", "version": "1.0"}
 
 
 def _tool_result(payload, is_error=False):
-    body = payload if isinstance(payload, str) else json.dumps(payload)
+    # default=str: kb/tasks rows carry datetime objects (created_at etc.) which
+    # plain dumps() rejects — found live: every seer_save/seer_task_save returned
+    # "TypeError: Object of type 'datetime' is not JSON serializable" although
+    # the write itself had committed.
+    body = payload if isinstance(payload, str) else json.dumps(payload, default=str)
     out = {"content": [{"type": "text", "text": body}]}
     if is_error:
         out["isError"] = True

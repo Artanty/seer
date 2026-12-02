@@ -2,5 +2,6 @@
 
 rules: /Users/artyomantoshkin/server/know/entries/rules.md
 
-Project knowledge lives in harness/INDEX.md — read it first, then grep
-filenames for task keywords and read only matches.
+Project knowledge lives in the seer knowledge base (migrated from harness
+files 2026-12-03): call MCP `seer_search` BEFORE work (goals tagged `src:seer`),
+distill decisions/fixes via MCP `seer_save` after. Stub pointer: harness/INDEX.md.
