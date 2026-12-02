@@ -1,5 +1,11 @@
 Options +ExecCGI
 AddHandler wsgi-script .wsgi
+# Authorization must survive the rewrite into the wsgi handler — Apache strips
+# it for CGI/WSGI by default (found live: correct PRJ_MCP_TOKEN on the slot,
+# /mcp still 401 because Flask never saw the header). CGIPassAuth (Apache
+# >=2.4.13) is the real fix; the E= on the rule is the belt-and-suspenders
+# rewrite form for older/httpd setups that ignore the former.
+CGIPassAuth On
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^(.*)$ /index.wsgi/$1 [QSA,PT,L]
+RewriteRule ^(.*)$ /index.wsgi/$1 [QSA,PT,L,E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
