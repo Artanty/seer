@@ -77,7 +77,15 @@ def jlist(rows):
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True}
+    # token checksum (len + first 8 of sha256) — never the secret itself — so a
+    # safe@→slot value mismatch is visible from outside (found live: correct
+    # PRJ_MCP_TOKEN in safe@ + landed deploy, /mcp still 401).
+    import hashlib
+    return {
+        "ok": True,
+        "token_len": len(config.MCP_TOKEN),
+        "token_sha8": hashlib.sha256(config.MCP_TOKEN.encode()).hexdigest()[:8],
+    }
 
 
 @app.get("/api/goals")
