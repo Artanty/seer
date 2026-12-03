@@ -8,5 +8,6 @@ migration). Knowledge no longer lives in files — query the DB:
 - Open tasks live in the operational store: `seer_tasks` (project "seer") —
   vector-search embeddings, web-viewer→feat migration.
 
-Re-capture recipe for other projects: `back/capture.py` (pure reader) or the
-manual recipe in the KB goal "seer: harness capture recipe".
+Re-capture recipe for other projects: `back/capture.py` (pure reader,
+auto-detects harness / AGENTS+DECISIONS / bare repo / `--src owner/repo`
+GitHub remote) — full recipe: KB goal "seer: harness capture recipe".

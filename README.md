@@ -61,5 +61,6 @@ venv/bin/python app.py    # Flask API (healthz, /mcp, /api/*, /get-updates)
 ```
 
 Deploy: pipeline only (`-d;` commit → tag → flow → serf → slave → VH slot).
-`back/capture.py` remains as the harness-capture reader for migrating other
-projects (recipe: KB goal "seer: harness capture recipe").
+Capturing other projects into the KB: `back/capture.py` auto-detects any
+shape (harness / AGENTS+DECISIONS / bare repo / `--src owner/repo` GitHub
+remote) — recipe: KB goal "seer: harness capture recipe".
