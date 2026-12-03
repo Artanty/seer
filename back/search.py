@@ -12,7 +12,10 @@ def search(query, limit=20):
     terms = [t for t in re.split(r"[^\w-]+", (query or ""), flags=re.UNICODE) if t]
     if not terms:
         return []
-    # score per term: title match 3, tag match 2, description match 1
+    # score per term: title match 3, tag match 2, description/approach match 1
+    # (approaches hold much of the knowledge — fix recipes, verdicts — and were
+    # invisible to search until "yaml heredoc escape gotcha" missed a goal whose
+    # "escape" only existed in an approach name)
     score_parts, where_parts, params = [], [], []
     for t in terms:
         like = f"%{t}%"
@@ -20,12 +23,17 @@ def search(query, limit=20):
             "(CASE WHEN g.title LIKE %s THEN 3 ELSE 0 END"
             " + CASE WHEN g.description LIKE %s THEN 1 ELSE 0 END"
             " + CASE WHEN EXISTS (SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
-            "         WHERE gt.goal_id=g.id AND t.name LIKE %s) THEN 2 ELSE 0 END)")
+            "         WHERE gt.goal_id=g.id AND t.name LIKE %s) THEN 2 ELSE 0 END"
+            " + CASE WHEN EXISTS (SELECT 1 FROM approaches a"
+            "         WHERE a.goal_id=g.id AND (a.name LIKE %s OR a.summary LIKE %s"
+            "               OR a.details LIKE %s)) THEN 1 ELSE 0 END)")
         where_parts.append(
             "(g.title LIKE %s OR g.description LIKE %s OR EXISTS ("
             " SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
-            " WHERE gt.goal_id=g.id AND t.name LIKE %s))")
-        params += [like, like, like, like, like, like]
+            " WHERE gt.goal_id=g.id AND t.name LIKE %s)"
+            " OR EXISTS (SELECT 1 FROM approaches a WHERE a.goal_id=g.id"
+            "     AND (a.name LIKE %s OR a.summary LIKE %s OR a.details LIKE %s)))")
+        params += [like] * 12  # 6 in the score CASE-blocks + 6 in the WHERE
     rows = db.query(
         "SELECT g.*, (" + " + ".join(score_parts) + ") AS match_score"
         " FROM goals g WHERE " + " AND ".join(where_parts) +
