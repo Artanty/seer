@@ -33,6 +33,25 @@ ZCode (`~/.zcode/cli/config.json`) / opencode (`opencode.json`, type
 Token = safe@ row `PRJ_MCP_TOKEN` (ask the owner). No python, no venv, no
 sibling projects needed on the client machine.
 
+### Transient DNS/network failures
+
+`*.twc1.net` DNS is intermittently flaky on some resolvers: calls can fail
+with `getaddrinfo ENOTFOUND` / `EAI_AGAIN` / timeouts while the server is
+fine (it answers in ~100ms when resolvable). Paste this into the machine's
+agent instruction file (opencode: `~/.config/opencode/AGENTS.md`):
+
+```markdown
+## seer MCP resilience
+
+Calls to the "seer" MCP server can fail transiently with DNS/network errors
+(getaddrinfo ENOTFOUND / EAI_AGAIN / timeout). This is NOT the server being
+down. On such an error:
+- Retry the same call up to 3 times, waiting a few seconds between attempts.
+- Only after 3 failures report "seer unreachable" and continue without the KB.
+- Never conclude "seer has no answer" from a transport error — empty
+  seer_search results are the only valid "not found".
+```
+
 ## Local development
 
 ```bash
