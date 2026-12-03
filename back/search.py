@@ -1,26 +1,36 @@
 """Goal search: LIKE match + link-follow expansion (embeddings deferred —
-harness/tasks/embeddings.md)."""
+open task in the seer KB). Query is split into terms; EVERY term must match
+somewhere (title OR description OR tags) — a whole-phrase substring almost
+never appears verbatim in natural-language questions (found live: "dotenv
+gotcha" returned [] while both words exist in goal text)."""
+import re
+
 import db
 
 
 def search(query, limit=20):
-    q = (query or "").strip()
-    if not q:
+    terms = [t for t in re.split(r"[^\w-]+", (query or ""), flags=re.UNICODE) if t]
+    if not terms:
         return []
-    like = f"%{q}%"
-    # score: title match 3, tag match 2, description match 1
+    # score per term: title match 3, tag match 2, description match 1
+    score_parts, where_parts, params = [], [], []
+    for t in terms:
+        like = f"%{t}%"
+        score_parts.append(
+            "(CASE WHEN g.title LIKE %s THEN 3 ELSE 0 END"
+            " + CASE WHEN g.description LIKE %s THEN 1 ELSE 0 END"
+            " + CASE WHEN EXISTS (SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
+            "         WHERE gt.goal_id=g.id AND t.name LIKE %s) THEN 2 ELSE 0 END)")
+        where_parts.append(
+            "(g.title LIKE %s OR g.description LIKE %s OR EXISTS ("
+            " SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
+            " WHERE gt.goal_id=g.id AND t.name LIKE %s))")
+        params += [like, like, like, like, like, like]
     rows = db.query(
-        "SELECT g.*, "
-        " ((CASE WHEN g.title LIKE %s THEN 3 ELSE 0 END)"
-        " + (CASE WHEN g.description LIKE %s THEN 1 ELSE 0 END)"
-        " + (CASE WHEN EXISTS (SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
-        "         WHERE gt.goal_id=g.id AND t.name LIKE %s) THEN 2 ELSE 0 END)) AS match_score"
-        " FROM goals g"
-        " WHERE g.title LIKE %s OR g.description LIKE %s OR EXISTS ("
-        "   SELECT 1 FROM goal_tags gt JOIN tags t ON t.id=gt.tag_id"
-        "   WHERE gt.goal_id=g.id AND t.name LIKE %s)"
+        "SELECT g.*, (" + " + ".join(score_parts) + ") AS match_score"
+        " FROM goals g WHERE " + " AND ".join(where_parts) +
         " ORDER BY match_score DESC, g.title LIMIT %s",
-        (like, like, like, like, like, like, limit))
+        (*params, limit))
     for r in rows:
         r["match"] = "direct"
         r["tags"] = [t["name"] for t in db.query(
