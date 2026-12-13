@@ -5,6 +5,21 @@ Flask API + Angular web + remote MCP for agents). Project knowledge lives in
 the seer KB itself — `seer_search` before work, `seer_save` after decisions
 (goals tagged `src:seer`). Stub pointer: `harness/INDEX.md`.
 
+## Public /ai page for chat AIs (write-only ingest)
+
+External chat AIs (Google search AI etc.) can't use MCP — no headers, no
+POST. Give them `https://seer.twc1.net/ai` (instructions page) + the ingest
+token; they save knowledge via one GET:
+
+```
+GET /ingest?token=<INGEST_TOKEN>&title=...&description=...&approach=name|summary|verdict&source=<url>&tags=...
+```
+
+Write-only (no read/search), idempotent (upsert by title), auto-tags
+`src:google-ai`. Token: safe row `PRJ_INGEST_TOKEN` (env fallback
+`INGEST_TOKEN`); 403 without it, 503 if unset. Rotation can be layered on
+later (time-derived HMAC) if leaks become a concern.
+
 ## Connect the MCP server (any machine, any MCP client)
 
 Remote endpoint: `POST https://seer.twc1.net/mcp` — hand-rolled stateless

@@ -246,6 +246,49 @@ def task_delete(tid):
     return "", 204
 
 
+# --- public /ai page + GET /ingest for external chat AIs (Google search AI
+# etc.) that can only fetch plain GET URLs — no headers, no POST, so MCP is
+# unreachable for them. /ingest is write-only: static token (config.INGEST_TOKEN,
+# safe row PRJ_INGEST_TOKEN) grants save, never read/search. Idempotent via
+# kb.save (upsert by title).
+_AI_PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ai_page.html")
+
+
+@app.get("/ai")
+def ai_page():
+    with open(_AI_PAGE, encoding="utf-8") as f:
+        return flask.Response(f.read(), mimetype="text/html")
+
+
+def _parse_approach(raw):
+    """'name|summary|verdict' -> kb.save approach dict (summary/verdict optional)."""
+    parts = [p.strip() for p in raw.split("|")]
+    if not parts or not parts[0]:
+        flask.abort(400, description="approach needs a name: name|summary|verdict")
+    verdict = parts[2] if len(parts) > 2 and parts[2] else "unknown"
+    return {"name": parts[0],
+            "summary": parts[1] if len(parts) > 1 else None,
+            "verdict": verdict}
+
+
+@app.get("/ingest")
+def ingest():
+    import hmac as hmac_mod
+    if not config.INGEST_TOKEN:
+        flask.abort(503, description="INGEST_TOKEN not configured")
+    token = flask.request.args.get("token", "")
+    if not hmac_mod.compare_digest(token, config.INGEST_TOKEN):
+        flask.abort(403, description="bad or missing ingest token")
+    args = flask.request.args
+    tags = ["src:google-ai"] + [t.strip() for t in args.get("tags", "").split(",") if t.strip()]
+    goal = guard(kb.save,
+                 {"title": args.get("title", ""), "description": args.get("description")},
+                 [_parse_approach(a) for a in args.getlist("approach")],
+                 [{"url": s} for s in args.getlist("source")],
+                 tags)
+    return {"ok": True, "slug": goal["slug"]}
+
+
 # feat backend slots (know rules #4): the loader is the only vendored feat file;
 # features themselves arrive by env config (FEAT_<ID>_SLOT rows + FEAT_URL) and
 # resolve remotely at boot. Silent-fail per feature — boot never breaks here.

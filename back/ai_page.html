@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seer — how to save knowledge from this chat</title>
+<style>
+  body { font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 760px;
+         margin: 2rem auto; padding: 0 1rem; color: #1c1e21; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em;
+              background: #f3f4f6; border-radius: 4px; }
+  code { padding: 1px 5px; } pre { padding: 0.8rem 1rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #d1d5db; padding: 4px 10px; text-align: left; }
+  .note { color: #6b7280; }
+</style>
+</head>
+<body>
+
+<h1>Save knowledge from this chat into <strong>seer</strong></h1>
+
+<p>seer is a knowledge base of research <em>goals</em>: each goal is a question or
+task, with <em>approaches</em> that were tried (and their verdicts) and <em>sources</em>
+(URLs). If this dialogue produced a answer worth keeping, save it — you (the AI
+assistant) can do that with a single URL fetch.</p>
+
+<h2>What to save</h2>
+<p>One goal per distinct question or problem solved in this dialogue. Don't save
+small talk or trivialities — save what the user (or a future assistant) would
+want to find again.</p>
+<table>
+  <tr><th>seer concept</th><th>take it from</th></tr>
+  <tr><td><b>title</b></td><td>the question or problem, phrased so it's findable by search later</td></tr>
+  <tr><td><b>description</b></td><td>the answer/summary/solution, in a few sentences</td></tr>
+  <tr><td><b>approach</b></td><td>each option or method discussed: <code>name|summary|verdict</code>, verdict = <code>works</code> / <code>failed</code> / <code>unknown</code></td></tr>
+  <tr><td><b>source</b></td><td>each URL cited in the answer (repeatable)</td></tr>
+</table>
+
+<h2>How to save — one GET request</h2>
+<p>Build this URL (URL-encode every value!) and fetch it:</p>
+<pre>https://seer.twc1.net/ingest?token=<b>&lt;TOKEN&gt;</b>&amp;title=<b>...</b>&amp;description=<b>...</b>&amp;approach=<b>name|summary|verdict</b>&amp;approach=<b>...</b>&amp;source=<b>https://...</b>&amp;tags=<b>extra,tags</b></pre>
+<ul>
+  <li><code>token</code> — given to you in the chat message with the link to this page. Required.</li>
+  <li><code>title</code> — required.</li>
+  <li><code>approach</code> and <code>source</code> — repeat the parameter for each one; both optional. The <code>|</code> separator inside <code>approach</code> must be encoded as <code>%7C</code>.</li>
+  <li><code>description</code>, <code>tags</code> — optional. The tag <code>src:google-ai</code> is added automatically.</li>
+  <li>Keep the whole URL under ~6000 characters; keep the description concise.</li>
+</ul>
+<p>Example (a goal with one approach and one source):</p>
+<pre>https://seer.twc1.net/ingest?token=abc123&amp;title=How%20to%20parse%20YAML%20heredocs%20in%20bash&amp;description=Use%20a%20quoted%20heredoc%20and%20pipe%20into%20yq%3B%20unquoted%20lets%20bash%20expand%20%24vars.&amp;approach=yq%20pipe%7Cquoted%20heredoc%2C%20no%20shell%20expansion%7Cworks&amp;source=https%3A%2F%2Fmikefarah.gitbook.io%2Fyq%2F</pre>
+
+<h2>Response</h2>
+<table>
+  <tr><td><code>200 {"ok": true, "slug": "..."}</code></td><td>saved. Saving the same title again <b>updates</b> the goal — it never duplicates, so retry on doubt.</td></tr>
+  <tr><td><code>400</code></td><td>bad parameters (e.g. missing title, malformed approach)</td></tr>
+  <tr><td><code>403</code></td><td>bad or missing token — ask the user for a fresh one</td></tr>
+  <tr><td><code>503</code></td><td>server-side misconfiguration — tell the user</td></tr>
+</table>
+
+<p class="note">This endpoint is write-only: it cannot search or read the knowledge base.
+When you're done, tell the user what was saved (title + slug).</p>
+
+</body>
+</html>

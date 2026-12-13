@@ -33,6 +33,11 @@ DB_PASSWORD = _prj("DB_PASSWORD")
 # unauthenticated). Future second MCP in one project: PRJ_MCP_<ID>_TOKEN.
 MCP_TOKEN = _prj("MCP_TOKEN")
 
+# static write-only token for GET /ingest (public /ai page for external
+# chat AIs that can only fetch URLs): safe row PRJ_INGEST_TOKEN, unprefixed
+# local fallback. Never grants read/search — /ingest saves only.
+INGEST_TOKEN = _prj("INGEST_TOKEN")
+
 # feat backend slots need no code rows here: the vendored features/loader.py
 # reads FEAT_<ID>_SLOT/FEAT_URL directly (know rules #4 — feature knowledge
 # lives in env config, not host code).
